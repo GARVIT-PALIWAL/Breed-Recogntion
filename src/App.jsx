@@ -6,7 +6,7 @@ function App() {
   const [stream, setStream] = useState(null)
   const [capturedImage, setCapturedImage] = useState(null)
   const [isCameraActive, setIsCameraActive] = useState(false)
-  const [confidence, setConfidence] = useState(87) // Dummy confidence score
+  const [confidence, setConfidence] = useState(null)
   const [cameraError, setCameraError] = useState(null)
   const [isCameraEnabled, setIsCameraEnabled] = useState(false) // Track if camera is enabled/disabled
   const [activeTab, setActiveTab] = useState('camera') // 'camera' or 'upload'
@@ -88,10 +88,8 @@ function App() {
       const imageDataUrl = canvas.toDataURL('image/png')
       setCapturedImage(imageDataUrl)
       
-      // Simulate processing delay and update confidence
-      setTimeout(() => {
-        setConfidence(Math.floor(Math.random() * 20) + 80) // Random confidence between 80-99%
-      }, 500)
+      // Wait for model result; default to no confidence
+      setConfidence(null)
     }
   }
 
@@ -117,6 +115,8 @@ function App() {
       setStream(null)
       setIsCameraActive(false)
       setCameraError(null)
+      setCapturedImage(null)
+      setConfidence(null)
       setIsCameraEnabled(false)
     } else {
       // Enable camera
@@ -178,10 +178,8 @@ function App() {
           setCapturedImage(e.target.result) // Set as captured image for recognition
           setActiveTab('upload')
           
-          // Simulate processing delay and update confidence
-          setTimeout(() => {
-            setConfidence(Math.floor(Math.random() * 20) + 80) // Random confidence between 80-99%
-          }, 500)
+          // Wait for model result; default to no confidence
+          setConfidence(null)
         }
         reader.readAsDataURL(file)
       } else {
@@ -199,6 +197,7 @@ function App() {
   const clearUploadedImage = () => {
     setUploadedImage(null)
     setCapturedImage(null)
+    setConfidence(null)
     if (fileInputRef.current) {
       fileInputRef.current.value = ''
     }
@@ -352,21 +351,6 @@ function App() {
                         {isCameraEnabled ? 'Camera Enabled' : 'Camera Disabled'}
                       </span>
                     </div>
-                    <button
-                      onClick={toggleCamera}
-                      className={`${isCameraEnabled ? 'bg-red-500 hover:bg-red-600' : 'bg-green-500 hover:bg-green-600'} text-white font-semibold py-1 px-3 rounded-lg transition-colors duration-200 text-sm`}
-                      title={isCameraEnabled ? 'Disable Camera' : 'Enable Camera'}
-                    >
-                      {isCameraEnabled ? (
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                        </svg>
-                      ) : (
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                        </svg>
-                      )}
-                    </button>
                   </div>
                 )}
               </div>
@@ -469,18 +453,10 @@ function App() {
                         <button
                           onClick={captureFrame}
                           disabled={!isCameraActive}
-                          className="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 flex-1 sm:flex-none"
+                          className={`bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 flex-1 sm:flex-none`}
                         >
-                          Capture
+                          {capturedImage ? 'Retake' : 'Capture'}
                         </button>
-                        {isCameraEnabled && (
-                          <button
-                            onClick={captureFrame}
-                            className="bg-orange-500 hover:bg-orange-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 flex-1 sm:flex-none"
-                          >
-                            Retake
-                          </button>
-                        )}
                       </div>
                     </>
                   ) : (
@@ -555,7 +531,7 @@ function App() {
                         Detected Breed
                       </label>
                       <p className="text-lg font-semibold text-gray-900">
-                        Gir
+                        N/A
                       </p>
                     </div>
                     <div>
@@ -565,12 +541,12 @@ function App() {
                       <div className="flex items-center">
                         <div className="flex-1 bg-gray-200 rounded-full h-2 mr-3">
                           <div 
-                            className="bg-green-500 h-2 rounded-full transition-all duration-500"
-                            style={{ width: `${confidence}%` }}
+                            className={`h-2 rounded-full transition-all duration-500 ${confidence == null ? 'bg-gray-300' : 'bg-green-500'}`}
+                            style={{ width: confidence == null ? '0%' : `${confidence}%` }}
                           ></div>
                         </div>
                         <span className="text-lg font-semibold text-gray-900">
-                          {confidence}%
+                          {confidence == null ? 'N/A' : `${confidence}%`}
                         </span>
                       </div>
                     </div>
